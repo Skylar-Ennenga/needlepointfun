@@ -13,7 +13,9 @@
       "Bash(netstat:*)",
       "Bash(findstr:*)",
       "Bash(taskkill:*)",
-      "Bash(cmd /c \"taskkill /F /PID 23292\")"
+      "Bash(cmd /c \"taskkill /F /PID 23292\")",
+      "Bash(npm run lint)",
+      "Bash(where:*)"
     ]
   }
 }

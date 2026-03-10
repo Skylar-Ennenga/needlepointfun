@@ -111,48 +111,130 @@ export interface ShopifyCollection {
   } | null;
 }
 
+/** Collection with its products — used on collection pages */
+export interface ShopifyCollectionDetail extends ShopifyCollection {
+  products: {
+    nodes: ShopifyProduct[];
+  };
+}
+
 // ─── Queries ──────────────────────────────────────────────────────────────────
 
-/** Fetch up to `count` products for product grids */
-export async function getProducts(count = 20): Promise<ShopifyProduct[]> {
+export type ProductSortKey =
+  | 'TITLE'
+  | 'PRICE'
+  | 'CREATED_AT'
+  | 'BEST_SELLING'
+  | 'UPDATED_AT';
+
+const PRODUCT_FIELDS = `
+  id
+  title
+  handle
+  description
+  availableForSale
+  priceRange {
+    minVariantPrice { amount currencyCode }
+  }
+  compareAtPriceRange {
+    minVariantPrice { amount currencyCode }
+  }
+  featuredImage {
+    url
+    altText
+    width
+    height
+  }
+  variants(first: 1) {
+    nodes {
+      id
+      availableForSale
+    }
+  }
+`;
+
+/** Fetch up to `count` products for product grids, with optional sorting */
+export async function getProducts(
+  count = 20,
+  options?: { sortKey?: ProductSortKey; reverse?: boolean }
+): Promise<ShopifyProduct[]> {
   const query = `
-    query GetProducts($first: Int!) {
-      products(first: $first) {
-        nodes {
-          id
-          title
-          handle
-          description
-          availableForSale
-          priceRange {
-            minVariantPrice { amount currencyCode }
-          }
-          compareAtPriceRange {
-            minVariantPrice { amount currencyCode }
-          }
-          featuredImage {
-            url
-            altText
-            width
-            height
-          }
-          variants(first: 1) {
-            nodes {
-              id
-              availableForSale
-            }
-          }
+    query GetProducts($first: Int!, $sortKey: ProductSortKeys, $reverse: Boolean) {
+      products(first: $first, sortKey: $sortKey, reverse: $reverse) {
+        nodes { ${PRODUCT_FIELDS} }
+      }
+    }
+  `;
+
+  const { data, errors } = await client.request(query, {
+    variables: {
+      first: count,
+      sortKey: options?.sortKey ?? null,
+      reverse: options?.reverse ?? null,
+    },
+  });
+
+  if (errors) {
+    console.error('Shopify getProducts error:', errors);
+    return [];
+  }
+
+  return (data as { products: { nodes: ShopifyProduct[] } })?.products?.nodes ?? [];
+}
+
+/** Fetch all products in a collection by collection handle */
+export async function getProductsByCollection(
+  handle: string,
+  count = 100
+): Promise<ShopifyCollectionDetail | null> {
+  const query = `
+    query GetProductsByCollection($handle: String!, $first: Int!) {
+      collection(handle: $handle) {
+        id
+        title
+        handle
+        description
+        image { url altText width height }
+        products(first: $first) {
+          nodes { ${PRODUCT_FIELDS} }
         }
       }
     }
   `;
 
   const { data, errors } = await client.request(query, {
-    variables: { first: count },
+    variables: { handle, first: count },
   });
 
   if (errors) {
-    console.error('Shopify getProducts error:', errors);
+    console.error('Shopify getProductsByCollection error:', errors);
+    return null;
+  }
+
+  return (
+    (data as { collection: ShopifyCollectionDetail | null })?.collection ?? null
+  );
+}
+
+/** Search products by query string */
+export async function searchProducts(
+  query: string,
+  count = 50
+): Promise<ShopifyProduct[]> {
+  const gql = `
+    query SearchProducts($query: String!, $first: Int!) {
+      products(first: $first, query: $query) {
+        nodes { ${PRODUCT_FIELDS} }
+      }
+    }
+  `;
+
+  const { data, errors } = await client.request(gql, {
+    variables: { query, first: count },
+  });
+
+  if (errors) {
+    console.error('Shopify searchProducts error:', errors);
     return [];
   }
 
