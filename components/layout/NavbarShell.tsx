@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Search, Heart, User } from 'lucide-react';
 import { CartButton } from './CartButton';
 import { CartDrawer } from '@/components/cart/CartDrawer';
+import { MobileNav } from './MobileNav';
 
 const NAV_LINKS = [
   { label: 'Shop', href: '/shop' },
@@ -20,6 +21,9 @@ export function NavbarShell() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex h-16 items-center justify-between gap-8">
 
+            {/* Mobile hamburger — Client island, only visible below md */}
+            <MobileNav />
+
             {/* Logo */}
             <Link
               href="/"
@@ -29,7 +33,7 @@ export function NavbarShell() {
               Stitch & Sass
             </Link>
 
-            {/* Primary nav */}
+            {/* Primary nav — hidden on mobile, shown md+ */}
             <nav className="hidden md:flex items-center gap-8" aria-label="Main navigation">
               {NAV_LINKS.map((link) => (
                 <Link
@@ -44,23 +48,24 @@ export function NavbarShell() {
 
             {/* Icon row — Search, Wishlist, Account are static anchors; Cart is a Client island */}
             <div className="flex items-center gap-1">
+              {/* Search + Account hidden on mobile (available inside MobileNav drawer) */}
               <Link
                 href="/search"
-                className="p-2 text-[var(--brand-ink)] hover:text-[var(--brand-primary)] transition-colors"
+                className="hidden md:inline-flex p-2 text-[var(--brand-ink)] hover:text-[var(--brand-primary)] transition-colors"
                 aria-label="Search"
               >
                 <Search className="h-5 w-5" strokeWidth={1.5} />
               </Link>
               <Link
                 href="/account/wishlist"
-                className="p-2 text-[var(--brand-ink)] hover:text-[var(--brand-primary)] transition-colors"
+                className="hidden md:inline-flex p-2 text-[var(--brand-ink)] hover:text-[var(--brand-primary)] transition-colors"
                 aria-label="Wishlist"
               >
                 <Heart className="h-5 w-5" strokeWidth={1.5} />
               </Link>
               <Link
                 href="/account"
-                className="p-2 text-[var(--brand-ink)] hover:text-[var(--brand-primary)] transition-colors"
+                className="hidden md:inline-flex p-2 text-[var(--brand-ink)] hover:text-[var(--brand-primary)] transition-colors"
                 aria-label="Account"
               >
                 <User className="h-5 w-5" strokeWidth={1.5} />
